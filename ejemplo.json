@@ -1,0 +1,244 @@
+[
+    {
+        "id": "s7conn",
+        "type": "s7 endpoint",
+        "z": "",
+        "transport": "iso-on-tcp",
+        "address": "192.168.0.10",
+        "rack": "0",
+        "slot": "1",
+        "name": "PLC S7-1200",
+        "vartable": [
+            {
+                "name": "Liquidos",
+                "addr": "DB1,0.0",
+                "datatype": "BOOL"
+            },
+            {
+                "name": "Distancia",
+                "addr": "DB1,0.1",
+                "datatype": "BOOL"
+            },
+            {
+                "name": "Metal",
+                "addr": "DB1,0.2",
+                "datatype": "BOOL"
+            }
+        ]
+    },
+
+    {
+        "id": "s7in",
+        "type": "s7 in",
+        "z": "flow_sensores",
+        "endpoint": "s7conn",
+        "mode": "all",
+        "variable": "",
+        "name": "Leer Sensores PLC",
+        "x": 200,
+        "y": 140,
+        "wires": [
+            ["debug_s7", "formatDB"]
+        ]
+    },
+
+    {
+        "id": "debug_s7",
+        "type": "debug",
+        "z": "flow_sensores",
+        "name": "Debug PLC",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "x": 460,
+        "y": 140,
+        "wires": []
+    },
+
+    {
+        "id": "formatDB",
+        "type": "function",
+        "z": "flow_sensores",
+        "name": "Formatear Datos para MongoDB",
+        "func": "msg.payload = {\n    timestamp: new Date(),\n    Liquidos: msg.payload.Liquidos,\n    Distancia: msg.payload.Distancia,\n    Metal: msg.payload.Metal\n};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 240,
+        "y": 240,
+        "wires": [
+            ["mongodb_out"]
+        ]
+    },
+
+    {
+        "id": "mongodb_out",
+        "type": "mongodb out",
+        "z": "flow_sensores",
+        "mongodb": "mongo_config",
+        "name": "Guardar en MongoDB",
+        "collection": "sensores",
+        "payonly": true,
+        "upsert": false,
+        "multi": false,
+        "operation": "insert",
+        "x": 480,
+        "y": 240,
+        "wires": []
+    },
+
+    {
+        "id": "dashboardLiquidos",
+        "type": "ui_switch",
+        "z": "flow_sensores",
+        "name": "Liquidos",
+        "label": "Sensor de Líquidos",
+        "tooltip": "",
+        "group": "dash_group",
+        "order": 1,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "decouple": "false",
+        "topic": "",
+        "style": "",
+        "onvalue": "true",
+        "onvalueType": "bool",
+        "onicon": "fa-tint",
+        "oncolor": "green",
+        "officon": "fa-circle-thin",
+        "offcolor": "gray",
+        "x": 840,
+        "y": 120,
+        "wires": []
+    },
+
+    {
+        "id": "dashboardDistancia",
+        "type": "ui_switch",
+        "z": "flow_sensores",
+        "name": "Distancia",
+        "label": "Sensor de Distancia",
+        "group": "dash_group",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "onvalue": "true",
+        "onvalueType": "bool",
+        "onicon": "fa-arrows-h",
+        "oncolor": "blue",
+        "officon": "fa-circle-thin",
+        "offcolor": "gray",
+        "x": 840,
+        "y": 170,
+        "wires": []
+    },
+
+    {
+        "id": "dashboardMetal",
+        "type": "ui_switch",
+        "z": "flow_sensores",
+        "name": "Metal",
+        "label": "Sensor Metálico",
+        "group": "dash_group",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "onvalue": "true",
+        "onvalueType": "bool",
+        "onicon": "fa-magnet",
+        "oncolor": "yellow",
+        "officon": "fa-circle-thin",
+        "offcolor": "gray",
+        "x": 830,
+        "y": 220,
+        "wires": []
+    },
+
+    {
+        "id": "bridge_to_dashboard",
+        "type": "function",
+        "z": "flow_sensores",
+        "name": "Enviar a Dashboard",
+        "func": "node.send({topic:\"Liquidos\", payload: msg.payload.Liquidos});\nnode.send({topic:\"Distancia\", payload: msg.payload.Distancia});\nnode.send({topic:\"Metal\", payload: msg.payload.Metal});\nreturn;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 680,
+        "y": 160,
+        "wires": [
+            [
+                "dashboardLiquidos",
+                "dashboardDistancia",
+                "dashboardMetal"
+            ]
+        ]
+    },
+
+    {
+        "id": "ui_base",
+        "type": "ui_base",
+        "theme": {
+            "name": "theme-light",
+            "lightTheme": {
+                "default": "#0094CE",
+                "baseColor": "#0094CE",
+                "baseFont": "HelveticaNeue",
+                "edited": true
+            },
+            "darkTheme": {
+                "default": "#097479",
+                "baseColor": "#097479",
+                "baseFont": "HelveticaNeue",
+                "edited": false
+            }
+        },
+        "site": {
+            "name": "Panel de Sensores Industriales",
+            "hideToolbar": "false",
+            "allowSwipe": "false",
+            "allowTempTheme": "false",
+            "landingPage": "dashboard",
+            "hideTheme": "false"
+        }
+    },
+
+    {
+        "id": "dash_group",
+        "type": "ui_group",
+        "z": "",
+        "name": "Sensores",
+        "tab": "dash_tab",
+        "order": 1,
+        "disp": true,
+        "width": "6"
+    },
+
+    {
+        "id": "dash_tab",
+        "type": "ui_tab",
+        "z": "",
+        "name": "Panel de Sensores",
+        "icon": "dashboard",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    },
+
+    {
+        "id": "mongo_config",
+        "type": "mongodb",
+        "z": "",
+        "hostname": "cluster0.mongodb.net",
+        "port": "27017",
+        "name": "MongoDB Atlas",
+        "uri": "mongodb+srv://luistoarzola_db_user:oPySQBXAF7EodFNX@proyecto.gdcgnsp.mongodb.net/Recidencias",
+        "database": "Recidencias",
+        "options": ""
+    }
+]
